@@ -10,7 +10,7 @@ import {
 
 } from "node:crypto";
 
-
+import { allocateCatalogueSlug } from "@/lib/catalogue-slugs";
 
 import {
 
@@ -589,6 +589,8 @@ async function uploadBuildImage(
 
 
 function revalidateBuildPublicPages() {
+  revalidatePath("/build-your-rig");
+  revalidatePath("/search");
 
   revalidatePath(
 
@@ -1234,75 +1236,31 @@ export async function createBuild(
 
 
 
-  const id =
+ const id = makeBuildId(name);
 
-    makeBuildId(
+await db.transaction(async (tx) => {
+  const slug = await allocateCatalogueSlug(
+    tx,
+    "build",
+    id,
+    name
+  );
 
-      name
-
-    );
-
-
-
-  await db
-
-    .insert(
-
-      customBuilds
-
-    )
-
-    .values({
-
-      id,
-
-
-
-      name,
-
-
-
-      role,
-
-
-
-      badge:
-
-        badge ||
-
-        "CUSTOM BUILD",
-
-
-
-      price,
-
-
-
-      description,
-
-
-
-      specs,
-
-
-
-      image:
-
-        finalImageUrl,
-
-
-
-      images,
-
-
-
-      isVisible,
-
-
-
-      sortOrder,
-
-    });
+  await tx.insert(customBuilds).values({
+    id,
+    slug,
+    name,
+    role,
+    badge: badge || "CUSTOM BUILD",
+    price,
+    description,
+    specs,
+    image: finalImageUrl,
+    images,
+    isVisible,
+    sortOrder,
+  });
+});
 
 
 

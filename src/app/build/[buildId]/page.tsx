@@ -1,3 +1,4 @@
+
 import { cache } from "react";
 import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
@@ -5,11 +6,12 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { db } from "@/db";
 import { customBuilds } from "@/db/schema";
 import { CatalogueDetailPage } from "@/components/CatalogueDetailPage";
-import { createBuildPaths } from "@/lib/build-paths";
+import { getBuildPath } from "@/lib/catalogue-paths";
 import { relatedCatalogue } from "@/lib/catalogue-order";
 import { galleryImages } from "@/lib/gallery";
 
 const SITE_URL = "https://gamex.pk";
+
 export const dynamic = "force-dynamic";
 
 type BuildPageProps = {
@@ -18,28 +20,41 @@ type BuildPageProps = {
   }>;
 };
 
+/* =========================================================
+   GET VISIBLE BUILDS
+   ========================================================= */
+
 const getBuilds = cache(async () =>
-  db.select()
+  db
+    .select()
     .from(customBuilds)
     .where(eq(customBuilds.isVisible, true))
 );
 
+/* =========================================================
+   GET BUILD BY PERMANENT SLUG OR HISTORICAL ID
+   ========================================================= */
+
 const getBuild = cache(async (buildId: string) => {
   const builds = await getBuilds();
-  const paths = createBuildPaths(builds);
-  return builds.find((build) => build.id === buildId)
-    ?? builds.find(
-      (build) =>
-        paths.get(build.id) === `/build/${encodeURIComponent(buildId)}`
-    )
-    ?? null;
+
+  return (
+    builds.find((build) => build.id === buildId) ??
+    builds.find((build) => build.slug === buildId) ??
+    null
+  );
 });
+
+/* =========================================================
+   DYNAMIC BUILD SEO METADATA
+   ========================================================= */
 
 export async function generateMetadata({
   params,
 }: BuildPageProps): Promise<Metadata> {
   const { buildId } = await params;
   const build = await getBuild(buildId);
+
   if (!build) {
     return {
       title: "Gaming PC Build Not Found",
@@ -49,9 +64,13 @@ export async function generateMetadata({
       },
     };
   }
+
   const title = `${build.name} Gaming PC Build Price in Pakistan`;
+
   const description = `${build.name} custom gaming PC build from GameX Pakistan. Check price, specifications and configuration details for this ${build.role.toLowerCase()} gaming system.`;
-  const canonical = createBuildPaths(await getBuilds()).get(build.id)!;
+
+  const canonical = getBuildPath(build);
+
   return {
     title,
     description,
@@ -90,19 +109,41 @@ export async function generateMetadata({
   };
 }
 
-export default async function BuildPage({ params }: BuildPageProps) {
+/* =========================================================
+   BUILD DETAIL PAGE
+   ========================================================= */
+
+export default async function BuildPage({
+  params,
+}: BuildPageProps) {
   const { buildId } = await params;
   const build = await getBuild(buildId);
+
   if (!build) {
     notFound();
   }
+
   const candidates = await getBuilds();
-  const paths = createBuildPaths(candidates);
-  const canonicalPath = paths.get(build.id)!;
-  if (`/build/${encodeURIComponent(buildId)}` !== canonicalPath) {
+
+  /* =======================================================
+     PERMANENT CANONICAL URL
+     ======================================================= */
+
+  const canonicalPath = getBuildPath(build);
+
+  if (
+    `/build/${encodeURIComponent(buildId)}` !==
+    canonicalPath
+  ) {
     permanentRedirect(canonicalPath);
   }
+
   const buildUrl = `${SITE_URL}${canonicalPath}`;
+
+  /* =======================================================
+     PRODUCT STRUCTURED DATA
+     ======================================================= */
+
   const productStructuredData: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -118,6 +159,7 @@ export default async function BuildPage({ params }: BuildPageProps) {
       name: "GameX",
     },
   };
+
   if (build.price !== null) {
     productStructuredData.offers = {
       "@type": "Offer",
@@ -131,6 +173,11 @@ export default async function BuildPage({ params }: BuildPageProps) {
       },
     };
   }
+
+  /* =======================================================
+     BREADCRUMB STRUCTURED DATA
+     ======================================================= */
+
   const breadcrumbStructuredData = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -155,7 +202,20 @@ export default async function BuildPage({ params }: BuildPageProps) {
       },
     ],
   };
-  const recommendations = relatedCatalogue(candidates, build);
+
+  /* =======================================================
+     RELATED BUILDS
+     ======================================================= */
+
+  const recommendations = relatedCatalogue(
+    candidates,
+    build
+  );
+
+  /* =======================================================
+     RENDER BUILD DETAIL PAGE
+     ======================================================= */
+
   return (
     <>
       <script
@@ -165,6 +225,7 @@ export default async function BuildPage({ params }: BuildPageProps) {
             .replace(/</g, "\\u003c"),
         }}
       />
+
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -172,9 +233,11 @@ export default async function BuildPage({ params }: BuildPageProps) {
             .replace(/</g, "\\u003c"),
         }}
       />
+
       <CatalogueDetailPage
         item={{
           id: build.id,
+          canonicalPath,
           kind: "build",
           name: build.name,
           price: build.price,
@@ -193,7 +256,7 @@ export default async function BuildPage({ params }: BuildPageProps) {
           price: entry.price,
           image: entry.image,
           label: entry.role || "Custom Build",
-          href: paths.get(entry.id)!,
+          href: getBuildPath(entry),
         }))}
       />
     </>

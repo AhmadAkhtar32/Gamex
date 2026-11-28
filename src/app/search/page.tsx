@@ -1,3 +1,4 @@
+import { getProductPath, getBuildPath } from "@/lib/catalogue-paths";
 import type { Metadata } from "next";
 
 import Link from "next/link";
@@ -262,6 +263,7 @@ async function findResults(
     ...productRows.map(
       (product): SearchResult => ({
         id: `product:${product.id}`,
+        href: getProductPath(product),
 
         type: "product",
 
@@ -298,6 +300,7 @@ async function findResults(
     ...buildRows.map(
       (build): SearchResult => ({
         id: `build:${build.id}`,
+        href: getBuildPath(build),
 
         type: "build",
 

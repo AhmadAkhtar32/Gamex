@@ -16,6 +16,7 @@ import { FaWhatsapp } from "react-icons/fa";
 import { useRouter } from "next/navigation";
 import { balancedCatalogue } from "@/lib/catalogue-order";
 import { formatPrice } from "@/lib/price";
+import { getProductPath } from "@/lib/catalogue-paths";
 import { createWhatsAppUrl } from "@/lib/whatsapp";
 
 export type PublicCategory = {
@@ -29,6 +30,7 @@ export type PublicSubcategory = {
 };
 export type PublicProduct = {
   id: string;
+  slug: string | null;
   name: string;
   category: string;
   tag: string;
@@ -384,9 +386,9 @@ export default function Products({
                   const categoryLabel = categories.find(
                     (category) => category.id === product.category
                   )?.label ?? product.category;
-                  const productPath = `/product/${encodeURIComponent(product.id)}`;
+                  const productPath = getProductPath(product);
                   const whatsappUrl = createWhatsAppUrl(
-                    `Hi GameX, I want to order ${product.name}. Product link: https://gamex.pk/product/${product.id}`
+                    `Hi GameX, I want to order ${product.name}. Product link: https://gamex.pk${productPath}`
                   );
                   const visibleSpecs = product.specs.slice(0, 3);
                   const remainingSpecs = Math.max(product.specs.length - 3, 0);

@@ -1,3 +1,4 @@
+import { getProductPath, getBuildPath } from "@/lib/catalogue-paths";
 import { NextResponse } from "next/server";
 import { and, asc, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -158,6 +159,7 @@ async function findResults(query: string): Promise<SearchResult[]> {
     ...productRows.map(
       (product): SearchResult => ({
         id: `product:${product.id}`,
+        href: getProductPath(product),
         type: "product",
         title: product.name,
         description: product.description,
@@ -178,6 +180,7 @@ async function findResults(query: string): Promise<SearchResult[]> {
     ...buildRows.map(
       (build): SearchResult => ({
         id: `build:${build.id}`,
+        href: getBuildPath(build),
         type: "build",
         title: build.name,
         description: build.description,

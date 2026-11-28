@@ -1,3 +1,4 @@
+
 import type { MetadataRoute } from "next";
 import { asc, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -8,13 +9,24 @@ import {
   pcBuilderSettings,
   products,
 } from "@/db/schema";
-import { createProductPaths } from "@/lib/product-paths";
-import { createBuildPaths } from "@/lib/build-paths";
+import {
+  getProductPath,
+  getBuildPath,
+} from "@/lib/catalogue-paths";
 
 const SITE_URL = "https://gamex.pk";
+
 export const dynamic = "force-dynamic";
 
+/* =========================================================
+   DYNAMIC SITEMAP
+   ========================================================= */
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  /* =======================================================
+     VISIBLE CATEGORIES
+     ======================================================= */
+
   const categories = await db
     .select({
       slug: catalogCategories.slug,
@@ -27,25 +39,48 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       asc(catalogCategories.sortOrder),
       asc(catalogCategories.id)
     );
+
+  /* =======================================================
+     VISIBLE PRODUCTS WITH PERMANENT SLUGS
+     ======================================================= */
+
   const visibleProducts = await db
     .select({
       id: products.id,
+      slug: products.slug,
       name: products.name,
       category: products.category,
       updatedAt: products.updatedAt,
     })
     .from(products)
     .where(eq(products.isVisible, true))
-    .orderBy(asc(products.sortOrder), asc(products.name));
+    .orderBy(
+      asc(products.sortOrder),
+      asc(products.name)
+    );
+
+  /* =======================================================
+     VISIBLE BUILDS WITH PERMANENT SLUGS
+     ======================================================= */
+
   const visibleBuilds = await db
     .select({
       id: customBuilds.id,
+      slug: customBuilds.slug,
       name: customBuilds.name,
       updatedAt: customBuilds.updatedAt,
     })
     .from(customBuilds)
     .where(eq(customBuilds.isVisible, true))
-    .orderBy(asc(customBuilds.sortOrder), asc(customBuilds.name));
+    .orderBy(
+      asc(customBuilds.sortOrder),
+      asc(customBuilds.name)
+    );
+
+  /* =======================================================
+     VISIBLE BLOG POSTS
+     ======================================================= */
+
   const visibleBlogPosts = await db
     .select({
       slug: blogPosts.slug,
@@ -55,6 +90,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .from(blogPosts)
     .where(eq(blogPosts.isVisible, true))
     .orderBy(desc(blogPosts.publishedAt));
+
+  /* =======================================================
+     PC BUILDER SETTINGS
+     ======================================================= */
+
   const builderSettingsRows = await db
     .select({
       isVisible: pcBuilderSettings.isVisible,
@@ -63,73 +103,123 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .from(pcBuilderSettings)
     .where(eq(pcBuilderSettings.id, "main"))
     .limit(1);
+
   const builderSettings = builderSettingsRows[0];
-  const builderIsVisible = builderSettings?.isVisible ?? true;
+
+  const builderIsVisible =
+    builderSettings?.isVisible ?? true;
+
+  /* =======================================================
+     CATEGORIES CONTAINING VISIBLE PRODUCTS
+     ======================================================= */
+
   const categoriesWithProducts = new Set(
     visibleProducts.map((product) => product.category)
   );
-  const productPaths = createProductPaths(visibleProducts);
-  const buildPaths = createBuildPaths(visibleBuilds);
-  const categoryUrls: MetadataRoute.Sitemap = categories
-    .filter((category) =>
-      (category.appliesTo === "product" || category.appliesTo === "both") &&
-      categoriesWithProducts.has(category.slug)
-    )
-    .map((category) => ({
-      url: `${SITE_URL}/category/${category.slug}`,
-      lastModified: category.updatedAt,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    }));
-  const productUrls: MetadataRoute.Sitemap = visibleProducts.map(
-    (product) => ({
-      url: `${SITE_URL}${productPaths.get(product.id)!}`,
+
+  /* =======================================================
+     CATEGORY URLS
+     ======================================================= */
+
+  const categoryUrls: MetadataRoute.Sitemap =
+    categories
+      .filter(
+        (category) =>
+          (
+            category.appliesTo === "product" ||
+            category.appliesTo === "both"
+          ) &&
+          categoriesWithProducts.has(category.slug)
+      )
+      .map((category) => ({
+        url: `${SITE_URL}/category/${category.slug}`,
+        lastModified: category.updatedAt,
+        changeFrequency: "weekly",
+        priority: 0.8,
+      }));
+
+  /* =======================================================
+     PERMANENT PRODUCT URLS
+     ======================================================= */
+
+  const productUrls: MetadataRoute.Sitemap =
+    visibleProducts.map((product) => ({
+      url: `${SITE_URL}${getProductPath(product)}`,
       lastModified: product.updatedAt,
       changeFrequency: "weekly",
       priority: 0.9,
-    })
-  );
-  const buildUrls: MetadataRoute.Sitemap = visibleBuilds.map(
-    (build) => ({
-      url: `${SITE_URL}${buildPaths.get(build.id)!}`,
+    }));
+
+  /* =======================================================
+     PERMANENT BUILD URLS
+     ======================================================= */
+
+  const buildUrls: MetadataRoute.Sitemap =
+    visibleBuilds.map((build) => ({
+      url: `${SITE_URL}${getBuildPath(build)}`,
       lastModified: build.updatedAt,
       changeFrequency: "weekly",
       priority: 0.9,
-    })
-  );
-  const blogPostUrls: MetadataRoute.Sitemap = visibleBlogPosts.map(
-    (post) => ({
+    }));
+
+  /* =======================================================
+     BLOG POST URLS
+     ======================================================= */
+
+  const blogPostUrls: MetadataRoute.Sitemap =
+    visibleBlogPosts.map((post) => ({
       url: `${SITE_URL}/blog/${post.slug}`,
       lastModified: post.updatedAt,
       changeFrequency: "monthly",
       priority: 0.7,
-    })
-  );
-  const builderUrls: MetadataRoute.Sitemap = builderIsVisible
-    ? [{
-        url: `${SITE_URL}/build-your-rig`,
-        ...(builderSettings
-          ? { lastModified: builderSettings.updatedAt }
-          : {}),
-        changeFrequency: "weekly",
-        priority: 0.9,
-      }]
-    : [];
+    }));
+
+  /* =======================================================
+     PC BUILDER URL
+     ======================================================= */
+
+  const builderUrls: MetadataRoute.Sitemap =
+    builderIsVisible
+      ? [
+          {
+            url: `${SITE_URL}/build-your-rig`,
+            ...(builderSettings
+              ? {
+                  lastModified:
+                    builderSettings.updatedAt,
+                }
+              : {}),
+            changeFrequency: "weekly",
+            priority: 0.9,
+          },
+        ]
+      : [];
+
+  /* =======================================================
+     COMPLETE SITEMAP
+     ======================================================= */
+
   return [
     {
       url: `${SITE_URL}/`,
       changeFrequency: "daily",
       priority: 1,
     },
+
     ...builderUrls,
+
     {
       url: `${SITE_URL}/blog`,
       changeFrequency: "weekly",
       priority: 0.8,
     },
+
     ...categoryUrls,
+
     ...productUrls,
+
     ...buildUrls,
+
     ...blogPostUrls,
   ];
 }

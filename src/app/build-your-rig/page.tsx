@@ -279,6 +279,9 @@ export default async function BuildYourRigPage() {
           id:
             products.id,
 
+          slug:
+            products.slug,
+
           name:
             products.name,
 
@@ -326,6 +329,9 @@ export default async function BuildYourRigPage() {
         .select({
           id:
             customBuilds.id,
+
+          slug:
+            customBuilds.slug,
 
           name:
             customBuilds.name,
@@ -518,6 +524,9 @@ export default async function BuildYourRigPage() {
         return {
           id:
             product.id,
+
+          slug:
+            product.slug,
 
           name:
             product.name,

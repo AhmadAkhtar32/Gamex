@@ -11,6 +11,7 @@ import {
   productSubcategoryAssignments,
 } from "@/db/catalog-extensions";
 import Products from "@/components/Products";
+import { getProductPath } from "@/lib/catalogue-paths";
 
 const SITE_URL = "https://gamex.pk";
 
@@ -217,7 +218,7 @@ export default async function CategoryPage({
           "@type": "ListItem",
           position: index + 1,
           name: product.name,
-          url: `${SITE_URL}/product/${product.id}`,
+          url: `${SITE_URL}${getProductPath(product)}`,
         })
       ),
     },

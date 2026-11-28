@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Check, ChevronDown, ChevronUp, Images } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { createWhatsAppUrl } from "@/lib/whatsapp";
-import { createBuildPaths } from "@/lib/build-paths";
+import { getBuildPath } from "@/lib/catalogue-paths";
 import { formatPrice } from "@/lib/price";
 import { BlurReveal, ScrollSkew } from "./fx";
 
 export type PublicBuild = {
   id: string;
+  slug: string | null;
   name: string;
   role: string;
   badge: string;
@@ -38,7 +39,6 @@ function getBuildLimit(
 
 export function Builds({ builds }: { builds: PublicBuild[] }) {
   const router = useRouter();
-  const buildPaths = createBuildPaths(builds);
   const [showAll, setShowAll] = useState(false);
   const [initialLimit, setInitialLimit] = useState(1);
 
@@ -87,7 +87,7 @@ export function Builds({ builds }: { builds: PublicBuild[] }) {
               {visibleBuilds.map((build, index) => {
                 const buildImages = getBuildImages(build);
                 const mainImage = buildImages[0] ?? build.image;
-                const buildPath = buildPaths.get(build.id)!;
+                const buildPath = getBuildPath(build);
                 const whatsappUrl = createWhatsAppUrl([
                   `Hi GameX, I am interested in ${build.name}.`,
                   `Price: ${formatPrice(build.price)}`,

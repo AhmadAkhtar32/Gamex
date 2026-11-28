@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, CheckCircle2, ChevronRight, Cpu, ExternalLink, ImageIcon, Minus, Package, Plus, RotateCcw, ShoppingCart, Trash2, X } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { formatPrice } from "@/lib/price";
+import { getProductPath, getBuildPath } from "@/lib/catalogue-paths";
 const SITE_URL = "https://gamex.pk";
 type BuilderSettings = {
   title: string;
@@ -26,6 +27,7 @@ type BuilderCategory = {
 };
 type CatalogProduct = {
   id: string;
+  slug: string | null;
   name: string;
   category: string;
   tag: string;
@@ -36,6 +38,7 @@ type CatalogProduct = {
 };
 type ReadyBuild = {
   id: string;
+  slug: string | null;
   name: string;
   role: string;
   badge: string;
@@ -201,7 +204,7 @@ export function PcBuilder({ settings, categories, products, builds }: {
         description: product.description,
         specs: product.specs,
         image: product.image,
-        productUrl: `/product/${product.id}`,
+        productUrl: getProductPath(product),
         badge: product.tag,
       }));
     }
@@ -522,7 +525,8 @@ function ReadyBuilds({ builds, whatsappNumber }: {
       </div>
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         {builds.map((build) => {
-          const url = `${SITE_URL}/build/${build.id}`;
+          const buildPath = getBuildPath(build);
+          const url = `${SITE_URL}${buildPath}`;
           const whatsapp = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hi GameX, I want a quotation for ${build.name}.\n${url}`)}`;
           return (
             <article key={build.id} className="overflow-hidden rounded-2xl border border-brand/10 bg-white">
@@ -541,7 +545,7 @@ function ReadyBuilds({ builds, whatsappNumber }: {
                   ))}
                 </div>
                 <div className="mt-5 grid gap-2 sm:grid-cols-2">
-                  <Link href={`/build/${build.id}`} className="rounded-xl border border-brand/15 px-4 py-3 text-center text-xs font-bold uppercase text-brand">View Build</Link>
+                  <Link href={buildPath} className="rounded-xl border border-brand/15 px-4 py-3 text-center text-xs font-bold uppercase text-brand">View Build</Link>
                   <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-3 text-xs font-bold uppercase text-white">
                     <FaWhatsapp className="h-4 w-4" />Get Quote
                   </a>

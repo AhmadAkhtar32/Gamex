@@ -492,7 +492,7 @@ export const products = pgTable(
 
     }).primaryKey(),
 
-
+slug: text("slug").unique("products_slug_unique"),
 
     /*
 
@@ -736,7 +736,7 @@ export const customBuilds = pgTable(
       length: 100,
 
     }).primaryKey(),
-
+slug: text("slug").unique("custom_builds_slug_unique"),
 
 
     /*
@@ -4269,3 +4269,18 @@ export const pcBuilderItems =
         .notNull(),
     }
   );
+
+export const catalogueUrlReservations = pgTable(
+  "catalogue_url_reservations",
+  {
+    path: text("path").primaryKey(),
+    ownerId: varchar("owner_id", {
+      length: 100,
+    }).notNull(),
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+    })
+      .defaultNow()
+      .notNull(),
+  }
+);

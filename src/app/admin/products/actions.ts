@@ -12,6 +12,7 @@ import {
 } from "@/db/catalog-extensions";
 import { requireAdmin } from "@/lib/admin-auth";
 import { resolveGalleryImages } from "@/lib/gallery-admin";
+import { allocateCatalogueSlug } from "@/lib/catalogue-slugs";
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = [
@@ -303,10 +304,11 @@ function refreshProductPages(productId?: string) {
   revalidatePath("/");
   revalidatePath("/search");
   revalidatePath("/category/[slug]", "page");
+  revalidatePath("/product/[productId]", "page");
+  revalidatePath("/sitemap.xml");
 
   if (productId) {
     revalidatePath(`/admin/products/${productId}/edit`);
-    revalidatePath(`/product/${productId}`);
   }
 }
 
@@ -370,28 +372,36 @@ export async function createProduct(formData: FormData) {
 
   const id = makeProductId(fields.name);
 
-  await db.transaction(async (tx) => {
-    await tx.insert(products).values({
-      id,
-      name: fields.name,
-      category: fields.category,
-      tag: fields.tag || "FEATURED",
-      price: fields.price,
-      description: fields.description,
-      specs: fields.specs,
-      image: finalImageUrl,
-      images,
-      isVisible: fields.isVisible,
-      sortOrder: fields.sortOrder,
-    });
+await db.transaction(async (tx) => {
+  const slug = await allocateCatalogueSlug(
+    tx,
+    "product",
+    id,
+    fields.name
+  );
 
-    if (selectedSubcategory) {
-      await tx.insert(productSubcategoryAssignments).values({
-        productId: id,
-        subcategoryId: selectedSubcategory.id,
-      });
-    }
+  await tx.insert(products).values({
+    id,
+    slug,
+    name: fields.name,
+    category: fields.category,
+    tag: fields.tag || "FEATURED",
+    price: fields.price,
+    description: fields.description,
+    specs: fields.specs,
+    image: finalImageUrl,
+    images,
+    isVisible: fields.isVisible,
+    sortOrder: fields.sortOrder,
   });
+
+  if (selectedSubcategory) {
+    await tx.insert(productSubcategoryAssignments).values({
+      productId: id,
+      subcategoryId: selectedSubcategory.id,
+    });
+  }
+});
 
   refreshProductPages(id);
   redirect("/admin/products");
