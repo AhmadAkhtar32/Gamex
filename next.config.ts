@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-
+//NEw updated
 const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
