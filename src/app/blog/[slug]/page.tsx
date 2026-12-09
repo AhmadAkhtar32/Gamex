@@ -143,34 +143,36 @@ export async function generateMetadata({
 
   if (!post) {
     return {
-      title:
-        "Article Not Found | Gamex",
+      title: "Article Not Found",
+      robots: { index: false, follow: false },
     };
   }
 
+  const canonical = new URL(
+    `/blog/${encodeURIComponent(post.slug)}`,
+    "https://gamex.pk"
+  ).href;
+
   return {
-    title:
-      `${post.title} | Gamex`,
-
-    description:
-      post.excerpt,
-
+    title: post.title,
+    description: post.excerpt,
+    alternates: { canonical },
     openGraph: {
-      title:
-        post.title,
-
-      description:
-        post.excerpt,
-
-      images:
-        post.image
-          ? [
-              {
-                url:
-                  post.image,
-              },
-            ]
-          : [],
+      type: "article",
+      locale: "en_PK",
+      siteName: "GameX Pakistan",
+      url: canonical,
+      title: post.title,
+      description: post.excerpt,
+      publishedTime: post.publishedAt.toISOString(),
+      modifiedTime: post.updatedAt?.toISOString(),
+      images: post.image ? [{ url: post.image, alt: post.title }] : [],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: post.title,
+      description: post.excerpt,
+      images: post.image ? [post.image] : [],
     },
   };
 }
@@ -450,7 +452,7 @@ export default async function BlogArticlePage({
           {/* BACK */}
 
           <Link
-            href="/#blog"
+            href="/blog"
             className="
               inline-flex
 
