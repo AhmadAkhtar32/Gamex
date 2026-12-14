@@ -223,10 +223,10 @@ export default function Products({
     });
   }
 
-  const visibleProducts = showAll
+  const visibleProducts = categoryPage || showAll
     ? filteredProducts
     : filteredProducts.slice(0, initialLimit);
-  const canToggle = filteredProducts.length > initialLimit;
+  const canToggle = !categoryPage && filteredProducts.length > initialLimit;
 
   function resetFilters() {
     setSubcategoryFilter("");
