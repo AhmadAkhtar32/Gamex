@@ -1,6 +1,7 @@
 import type {
   Metadata,
 } from "next";
+import Link from "next/link";
 
 import {
   and,
@@ -51,7 +52,7 @@ export const dynamic =
 
 export const metadata: Metadata = {
   title:
-    "Build Your Gaming PC in Pakistan | GameX",
+    "Build Your Gaming PC in Pakistan",
 
   description:
     "Build your custom gaming PC with GameX Pakistan. Choose components, calculate your total and request a quotation on WhatsApp.",
@@ -650,6 +651,30 @@ export default async function BuildYourRigPage() {
           builds
         }
       />
+
+      <section aria-labelledby="pc-build-guide" className="mx-auto max-w-7xl px-5 pb-16 pt-8 md:px-8">
+        <div className="rounded-2xl border border-brand/10 bg-white p-6 md:p-8">
+          <h2 id="pc-build-guide" className="font-display text-2xl font-extrabold text-brand-deep">How to plan a custom gaming PC in Pakistan</h2>
+          <div className="mt-4 space-y-3 text-sm leading-7 text-slate-600 md:text-base">
+            <p>Start with your budget, the games you play and your monitor resolution. A balanced configuration matters more than spending most of your budget on one component. Compare a processor and graphics card together, then choose a compatible motherboard and memory.</p>
+            <p>Check the CPU socket and supported memory type, power supply capacity and connectors, graphics card clearance, cooling and storage before finalizing your configuration. If you are reusing parts from an existing PC, include those details when asking GameX for advice.</p>
+            {settings.showScratchBuilder && <p>Use the component selector above to compare available parts and estimate your total in PKR. Send your configuration to GameX on WhatsApp for current pricing, compatibility and availability confirmation. The calculator is an estimate, not a confirmed order.</p>}
+            {settings.showReadyBuilds && <p>Prefer a preconfigured system? Compare the ready builds above and check their specifications against your gaming needs.</p>}
+          </div>
+          {catalogCategoryRows.some((category) => catalogProducts.some((product) => product.category === category.slug)) && (
+            <nav aria-label="Browse PC components" className="mt-6">
+              <h3 className="font-display text-lg font-bold text-brand-deep">Compare PC components</h3>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {catalogCategoryRows.filter((category) => catalogProducts.some((product) => product.category === category.slug)).map((category) => (
+                  <li key={category.id}>
+                    <Link href={`/category/${encodeURIComponent(category.slug)}`} className="inline-flex rounded-lg border border-brand/15 px-4 py-2 text-sm font-semibold text-brand hover:bg-brand/5">{category.name}</Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+        </div>
+      </section>
     </>
   );
 }
